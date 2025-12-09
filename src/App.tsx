@@ -7,9 +7,16 @@ import AdminPanel from './components/AdminPanel'
 import Properties from './components/Properties'
 import Facilities from './components/Facilities'
 import Enquiry from './components/Enquiry'
+import Plot from './components/Plot'
+import PosterGeneration from './components/PosterGeneration'
+import { ReactNode } from 'react'
 
 // Protected Route Component
-function ProtectedRoute({ children }) {
+interface RouteProps {
+  children: ReactNode
+}
+
+function ProtectedRoute({ children }: RouteProps) {
   const { isAuthenticated, isLoading } = useAuth()
 
   if (isLoading) {
@@ -20,7 +27,7 @@ function ProtectedRoute({ children }) {
 }
 
 // Public Route Component (redirects to admin if already authenticated)
-function PublicRoute({ children }) {
+function PublicRoute({ children }: RouteProps) {
   const { isAuthenticated, isLoading } = useAuth()
 
   if (isLoading) {
@@ -118,6 +125,54 @@ function AppRoutes() {
         element={
           <ProtectedRoute>
             <Enquiry />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/plots"
+        element={
+          <ProtectedRoute>
+            <Plot />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/plots/add"
+        element={
+          <ProtectedRoute>
+            <Plot />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/plots/:id"
+        element={
+          <ProtectedRoute>
+            <Plot />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/posters"
+        element={
+          <ProtectedRoute>
+            <PosterGeneration />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/posters/add"
+        element={
+          <ProtectedRoute>
+            <PosterGeneration />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/posters/:id"
+        element={
+          <ProtectedRoute>
+            <PosterGeneration />
           </ProtectedRoute>
         }
       />

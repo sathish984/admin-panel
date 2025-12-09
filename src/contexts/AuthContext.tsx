@@ -1,10 +1,29 @@
-import { createContext, useContext, useState, useEffect } from 'react'
+import { createContext, useContext, useState, useEffect, ReactNode } from 'react'
 
-const AuthContext = createContext()
+interface User {
+  id?: string
+  name?: string
+  email: string
+  role?: string
+}
 
-export function AuthProvider({ children }) {
+interface AuthContextType {
+  isAuthenticated: boolean
+  user: User | null
+  isLoading: boolean
+  login: (token: string, userData: Partial<User>, email: string) => void
+  logout: () => Promise<void>
+}
+
+const AuthContext = createContext<AuthContextType | undefined>(undefined)
+
+interface AuthProviderProps {
+  children: ReactNode
+}
+
+export function AuthProvider({ children }: AuthProviderProps) {
   const [isAuthenticated, setIsAuthenticated] = useState(false)
-  const [user, setUser] = useState(null)
+  const [user, setUser] = useState<User | null>(null)
   const [isLoading, setIsLoading] = useState(true)
 
   // Check authentication status on app load
@@ -47,7 +66,7 @@ export function AuthProvider({ children }) {
     checkAuthStatus()
   }, [])
 
-  const login = (token, userData, email) => {
+  const login = (token: string, userData: Partial<User>, email: string) => {
     localStorage.setItem('authToken', token)
     localStorage.setItem('userData', JSON.stringify(userData))
     localStorage.setItem('userEmail', email)

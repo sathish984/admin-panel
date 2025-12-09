@@ -1,10 +1,11 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, ChangeEvent, FormEvent, KeyboardEvent } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet'
+import { Toggle } from '@/components/ui/toggle'
 import { useAuth } from '@/contexts/AuthContext'
 import {
   Plus,
@@ -28,26 +29,97 @@ import {
   LogOut,
   User,
   Waves,
-  MessageSquare
+  MessageSquare,
+  Map,
+  Image
 } from 'lucide-react'
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL
+const API_BASE_URL = (import.meta as any).env.VITE_API_BASE_URL
+
+// Interfaces
+interface Property {
+  id?: string
+  _id?: string
+  title?: string
+  name?: string
+  description?: string
+  city?: string
+  state?: string
+  country?: string
+  pincode?: string
+  price?: number
+  plots_per_square_feet?: number
+  area?: number
+  size?: number
+  type?: string
+  propertyType?: string
+  status?: string
+  location?: {
+    type: string
+    coordinates: [number, number]
+  }
+  address?: string
+  location_url?: string
+  layout_url?: string
+  meta?: {
+    amenities?: string[]
+  }
+  createdAt?: string
+}
+
+interface FormData {
+  title: string
+  description: string
+  location_url: string
+  city: string
+  state: string
+  country: string
+  pincode: string
+  latitude: string
+  longitude: string
+  plots_per_square_feet: string
+  amenities: string[]
+  layout_url: string
+  newAmenity?: string
+}
+
+interface FormErrors {
+  title?: string
+  description?: string
+  city?: string
+  state?: string
+  country?: string
+  pincode?: string
+  latitude?: string
+  longitude?: string
+  plots_per_square_feet?: string
+  amenities?: string
+  location_url?: string
+  layout_url?: string
+  submit?: string
+}
+
+interface MenuItem {
+  icon: React.ComponentType<{ className?: string }>
+  label: string
+  href: string
+}
 
 export default function Properties() {
-  const [properties, setProperties] = useState([])
+  const [properties, setProperties] = useState<Property[]>([])
   const [loading, setLoading] = useState(true)
   const [searchTerm, setSearchTerm] = useState('')
   const [statusFilter, setStatusFilter] = useState('all')
   const [typeFilter, setTypeFilter] = useState('all')
   const [currentPage, setCurrentPage] = useState(1)
   const [totalPages, setTotalPages] = useState(1)
-  const [selectedProperty, setSelectedProperty] = useState(null)
+  const [selectedProperty, setSelectedProperty] = useState<Property | null>(null)
   const [showPreview, setShowPreview] = useState(false)
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
 
   // Add Property Form State
-  const [formData, setFormData] = useState({
+  const [formData, setFormData] = useState<FormData>({
     title: '',
     description: '',
     location_url: '',
@@ -61,7 +133,7 @@ export default function Properties() {
     amenities: [],
     layout_url: ''
   })
-  const [formErrors, setFormErrors] = useState({})
+  const [formErrors, setFormErrors] = useState<FormErrors>({})
   const [isSubmitting, setIsSubmitting] = useState(false)
 
   const navigate = useNavigate()
@@ -173,7 +245,7 @@ export default function Properties() {
     }
   }
 
-  const togglePropertyStatus = async (propertyId, currentStatus) => {
+  const togglePropertyStatus = async (propertyId: string, currentStatus: string) => {
     try {
       const newStatus = currentStatus === 'active' ? 'draft' : 'active'
       const response = await fetch(`${API_BASE_URL}/properties/${propertyId}/status`, {
@@ -191,7 +263,7 @@ export default function Properties() {
     }
   }
 
-  const deleteProperty = async (propertyId) => {
+  const deleteProperty = async (propertyId: string) => {
     if (!confirm('Are you sure you want to delete this property?')) return
 
     try {
@@ -215,8 +287,8 @@ export default function Properties() {
   }
 
   // Form validation
-  const validateForm = () => {
-    const errors = {}
+  const validateForm = (): FormErrors => {
+    const errors: FormErrors = {}
 
     if (!formData.title.trim()) {
       errors.title = 'Title is required'
@@ -244,21 +316,24 @@ export default function Properties() {
       errors.pincode = 'Pincode must be 6 digits'
     }
 
+    const lat = parseFloat(formData.latitude)
     if (!formData.latitude.trim()) {
       errors.latitude = 'Latitude is required'
-    } else if (isNaN(formData.latitude) || formData.latitude < -90 || formData.latitude > 90) {
+    } else if (isNaN(lat) || lat < -90 || lat > 90) {
       errors.latitude = 'Latitude must be between -90 and 90'
     }
 
+    const lng = parseFloat(formData.longitude)
     if (!formData.longitude.trim()) {
       errors.longitude = 'Longitude is required'
-    } else if (isNaN(formData.longitude) || formData.longitude < -180 || formData.longitude > 180) {
+    } else if (isNaN(lng) || lng < -180 || lng > 180) {
       errors.longitude = 'Longitude must be between -180 and 180'
     }
 
+    const price = parseFloat(formData.plots_per_square_feet)
     if (!formData.plots_per_square_feet.trim()) {
       errors.plots_per_square_feet = 'Price per square feet is required'
-    } else if (isNaN(formData.plots_per_square_feet) || formData.plots_per_square_feet <= 0) {
+    } else if (isNaN(price) || price <= 0) {
       errors.plots_per_square_feet = 'Price must be a positive number'
     }
 
@@ -285,7 +360,7 @@ export default function Properties() {
   }
 
   // Handle form input changes
-  const handleInputChange = (e) => {
+  const handleInputChange = (e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target
     setFormData(prev => ({
       ...prev,
@@ -293,7 +368,7 @@ export default function Properties() {
     }))
 
     // Clear error when user starts typing
-    if (formErrors[name]) {
+    if (formErrors[name as keyof FormErrors]) {
       setFormErrors(prev => ({
         ...prev,
         [name]: ''
@@ -314,7 +389,7 @@ export default function Properties() {
   }
 
   // Handle amenities - remove amenity
-  const removeAmenity = (amenityToRemove) => {
+  const removeAmenity = (amenityToRemove: string) => {
     setFormData(prev => ({
       ...prev,
       amenities: prev.amenities.filter(amenity => amenity !== amenityToRemove)
@@ -322,7 +397,7 @@ export default function Properties() {
   }
 
   // Handle new amenity input
-  const handleNewAmenityChange = (e) => {
+  const handleNewAmenityChange = (e: ChangeEvent<HTMLInputElement>) => {
     setFormData(prev => ({
       ...prev,
       newAmenity: e.target.value
@@ -330,7 +405,7 @@ export default function Properties() {
   }
 
   // Handle amenities input (for backward compatibility)
-  const handleAmenitiesChange = (e) => {
+  const handleAmenitiesChange = (e: ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value
     const amenities = value.split(',').map(item => item.trim()).filter(item => item.length > 0)
     setFormData(prev => ({
@@ -340,7 +415,7 @@ export default function Properties() {
   }
 
   // Handle form submission
-  const handleSubmit = async (e) => {
+  const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()
 
     const errors = validateForm()
@@ -423,7 +498,7 @@ export default function Properties() {
 
     } catch (error) {
       console.error(`Error ${isEditMode ? 'updating' : 'creating'} property:`, error)
-      setFormErrors({ submit: error.message || `Failed to ${isEditMode ? 'update' : 'create'} property. Please try again.` })
+      setFormErrors({ submit: error instanceof Error ? error.message : `Failed to ${isEditMode ? 'update' : 'create'} property. Please try again.` })
     } finally {
       setIsSubmitting(false)
     }
@@ -502,8 +577,10 @@ export default function Properties() {
   const menuItems = [
     { icon: Home, label: 'Dashboard', href: '/admin' },
     { icon: Building2, label: 'Properties', href: '/admin/properties' },
-    { icon: Waves, label: 'Facilities', href: '/admin/facilities' },
+    { icon: Map, label: 'Plots', href: '/admin/plots' },
+  
     { icon: MessageSquare, label: 'Enquiries', href: '/admin/enquiries' },
+    { icon: Image, label: 'Poster Generation', href: '/admin/posters' },
   ]
 
   if (loading) {
@@ -539,8 +616,7 @@ export default function Properties() {
         <div className={`hidden md:flex flex-col transition-all duration-300 ease-in-out ${
           sidebarCollapsed ? 'w-20' : 'w-72'
         }`}>
-          <SidebarContent />
-          <div className="p-4 border-t border-gray-200">
+          <div className="p-4 border-b border-gray-200">
             <Button
               variant="ghost"
               size="sm"
@@ -551,6 +627,7 @@ export default function Properties() {
               <Menu className="h-5 w-5" />
             </Button>
           </div>
+          <SidebarContent />
         </div>
 
         {/* Mobile Sidebar */}
@@ -1027,7 +1104,7 @@ export default function Properties() {
                   </div>
                   <div>
                     <Label className="text-sm font-medium">Created</Label>
-                    <p className="text-gray-700">{new Date(selectedProperty.createdAt).toLocaleDateString()}</p>
+                    <p className="text-gray-700">{selectedProperty.createdAt ? new Date(selectedProperty.createdAt).toLocaleDateString() : 'N/A'}</p>
                   </div>
                 </div>
               </CardContent>
@@ -1069,8 +1146,7 @@ export default function Properties() {
       <div className={`hidden md:flex flex-col transition-all duration-300 ease-in-out ${
         sidebarCollapsed ? 'w-20' : 'w-72'
       }`}>
-        <SidebarContent />
-        <div className="p-4 border-t border-gray-200">
+        <div className="p-4 border-b border-gray-200">
           <Button
             variant="ghost"
             size="sm"
@@ -1081,6 +1157,7 @@ export default function Properties() {
             <Menu className="h-5 w-5" />
           </Button>
         </div>
+        <SidebarContent />
       </div>
 
       {/* Mobile Sidebar */}
@@ -1106,16 +1183,9 @@ export default function Properties() {
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-4">
               <h1 className="text-2xl font-bold text-gray-900">Properties</h1>
-              <div className="hidden md:flex items-center space-x-2 text-sm text-gray-500">
-                <Building2 className="h-4 w-4" />
-                <span>Management</span>
-              </div>
+              
             </div>
-            <div className="flex items-center space-x-3">
-              <Button variant="ghost" size="sm" className="hidden md:flex">
-                <Search className="h-4 w-4" />
-              </Button>
-            </div>
+            
           </div>
         </header>
 
@@ -1128,10 +1198,20 @@ export default function Properties() {
                 <h1 className="text-3xl font-bold text-gray-900">Properties</h1>
                 <p className="text-gray-600 mt-1">Manage your property listings</p>
               </div>
-              <Button onClick={() => navigate('/admin/properties/add?mode=add')}>
-                <Plus className="h-4 w-4 mr-2" />
-                Add Property
-              </Button>
+              <div className="flex items-center space-x-3">
+                <Button
+                  variant="outline"
+                  onClick={() => navigate('/admin/facilities')}
+                  className="hover:bg-primary/10 hover:text-primary"
+                >
+                  <Waves className="h-4 w-4 mr-2" />
+                  Facilities
+                </Button>
+                <Button onClick={() => navigate('/admin/properties/add?mode=add')}>
+                  <Plus className="h-4 w-4 mr-2" />
+                  Add Property
+                </Button>
+              </div>
             </div>
 
             {/* Filters */}
@@ -1139,7 +1219,7 @@ export default function Properties() {
               <CardContent className="pt-6">
                 <div className="flex flex-col gap-4">
                   <div className="flex-1">
-                    <div className="relative">
+                    {/* <div className="relative">
                       <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
                       <Input
                         placeholder="Search properties..."
@@ -1147,7 +1227,7 @@ export default function Properties() {
                         onChange={(e) => setSearchTerm(e.target.value)}
                         className="pl-10"
                       />
-                    </div>
+                    </div> */}
                   </div>
                   <div className="flex flex-wrap gap-2">
                     <Button
@@ -1258,9 +1338,9 @@ export default function Properties() {
                                   {amenity}
                                 </span>
                               ))}
-                              {property.meta?.amenities?.length > 2 && (
+                              {(property.meta?.amenities?.length ?? 0) > 2 && (
                                 <span className="px-2 py-1 text-xs bg-gray-100 text-gray-600 rounded-full">
-                                  +{property.meta.amenities.length - 2} more
+                                  +{(property.meta?.amenities?.length ?? 0) - 2} more
                                 </span>
                               )}
                             </div>
@@ -1286,15 +1366,11 @@ export default function Properties() {
                               >
                                 <Edit className="h-4 w-4" />
                               </Button>
-                              <Button
-                                variant="outline"
-                                size="sm"
-                                onClick={() => togglePropertyStatus(property.id || property._id, property.status)}
-                                className={property.status === 'active' ? 'text-green-600' : 'text-gray-500'}
+                              <Toggle
+                                pressed={property.status === 'active'}
+                                onPressedChange={() => togglePropertyStatus(property.id || property._id || '', property.status || 'active')}
                                 title={property.status === 'active' ? 'Deactivate' : 'Activate'}
-                              >
-                                {property.status === 'active' ? 'Active' : 'Inactive'}
-                              </Button>
+                              />
                             </div>
                           </td>
                         </tr>
@@ -1438,10 +1514,17 @@ export default function Properties() {
                             <div className="mt-4">
                               <span className="font-medium text-gray-600 mb-2 block">Layout Preview:</span>
                               <div className="border border-gray-200 rounded-lg overflow-hidden">
-                                <iframe
+                                <img
                                   src={selectedProperty.layout_url}
-                                  className="w-full h-96 border-0"
-                                  title="Property Layout"
+                                  alt="Property Layout"
+                                  className="w-full h-auto max-h-96 object-contain"
+                                  onError={(e) => {
+                                    e.currentTarget.style.display = 'none';
+                                    const errorMsg = document.createElement('div');
+                                    errorMsg.className = 'flex items-center justify-center h-32 text-gray-500 text-sm';
+                                    errorMsg.textContent = 'Failed to load layout image';
+                                    e.currentTarget.parentElement?.appendChild(errorMsg);
+                                  }}
                                 />
                               </div>
                               <a

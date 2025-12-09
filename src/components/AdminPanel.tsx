@@ -21,14 +21,17 @@ import {
   ShoppingCart,
   Building2,
   Waves,
-  MessageSquare
+  MessageSquare,
+  Map,
+  Image
 } from 'lucide-react'
 
 const menuItems = [
   { icon: Home, label: 'Dashboard', href: '/admin' },
   { icon: Building2, label: 'Properties', href: '/admin/properties' },
-  { icon: Waves, label: 'Facilities', href: '/admin/facilities' },
+  { icon: Map, label: 'Plots', href: '/admin/plots' },
   { icon: MessageSquare, label: 'Enquiries', href: '/admin/enquiries' },
+   { icon: Image, label: 'Poster Generation', href: '/admin/posters' }
 ]
 
 export default function AdminPanel() {
@@ -159,8 +162,7 @@ export default function AdminPanel() {
       <div className={`hidden md:flex flex-col transition-all duration-300 ease-in-out ${
         sidebarCollapsed ? 'w-20' : 'w-72'
       }`}>
-        <SidebarContent />
-        <div className="p-4 border-t border-gray-200">
+        <div className="p-4 border-b border-gray-200">
           <Button
             variant="ghost"
             size="sm"
@@ -171,6 +173,7 @@ export default function AdminPanel() {
             <Menu className="h-5 w-5" />
           </Button>
         </div>
+        <SidebarContent />
       </div>
 
       {/* Mobile Sidebar */}

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, FormEvent, ChangeEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -7,7 +7,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { useAuth } from '@/contexts/AuthContext'
 import { Eye, EyeOff } from 'lucide-react'
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL
+const API_BASE_URL = (import.meta as any).env.VITE_API_BASE_URL
 
 export default function Login() {
   const [email, setEmail] = useState('')
@@ -18,7 +18,7 @@ export default function Login() {
   const navigate = useNavigate()
   const { login } = useAuth()
 
-  const handleSubmit = async (e) => {
+  const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()
     setLoading(true)
     setError('')
@@ -60,7 +60,7 @@ export default function Login() {
       // Navigate to admin panel (will be handled by protected routes)
       navigate('/admin')
     } catch (err) {
-      setError(err.message || 'Login failed')
+      setError(err instanceof Error ? err.message : 'Login failed')
     } finally {
       setLoading(false)
     }
@@ -95,7 +95,7 @@ export default function Login() {
                 type="email"
                 placeholder="Enter your email id"
                 value={email}
-                onChange={(e) => setEmail(e.target.value)}
+                onChange={(e: ChangeEvent<HTMLInputElement>) => setEmail(e.target.value)}
                 className="h-12 border-gray-200 focus:border-primary focus:ring-primary/20"
                 required
               />
@@ -110,7 +110,7 @@ export default function Login() {
                   type={showPassword ? "text" : "password"}
                   placeholder="Enter your password"
                   value={password}
-                  onChange={(e) => setPassword(e.target.value)}
+                  onChange={(e: ChangeEvent<HTMLInputElement>) => setPassword(e.target.value)}
                   className="h-12 border-gray-200 focus:border-primary focus:ring-primary/20 pr-10"
                   required
                 />

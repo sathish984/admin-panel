@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, ChangeEvent } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -24,19 +24,41 @@ import {
   Mail,
   Calendar,
   Building2,
-  Waves
+  Waves,
+  Map,
+  Image
 } from 'lucide-react'
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL
+const API_BASE_URL = (import.meta as any).env.VITE_API_BASE_URL
+
+// Interfaces
+interface Enquiry {
+  id?: string
+  _id?: string
+  name?: string
+  email?: string
+  phone?: string
+  subject?: string
+  message?: string
+  property_id?: string
+  createdAt?: string
+  created_at?: string
+}
+
+interface MenuItem {
+  icon: React.ComponentType<{ className?: string }>
+  label: string
+  href: string
+}
 
 export default function Enquiry() {
-  const [enquiries, setEnquiries] = useState([])
+  const [enquiries, setEnquiries] = useState<Enquiry[]>([])
   const [loading, setLoading] = useState(true)
   const [searchTerm, setSearchTerm] = useState('')
 
   const [currentPage, setCurrentPage] = useState(1)
   const [totalPages, setTotalPages] = useState(1)
-  const [selectedEnquiry, setSelectedEnquiry] = useState(null)
+  const [selectedEnquiry, setSelectedEnquiry] = useState<Enquiry | null>(null)
   const [showPreview, setShowPreview] = useState(false)
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
@@ -203,8 +225,10 @@ export default function Enquiry() {
   const menuItems = [
     { icon: Home, label: 'Dashboard', href: '/admin' },
     { icon: Building2, label: 'Properties', href: '/admin/properties' },
-    { icon: Waves, label: 'Facilities', href: '/admin/facilities' },
+    { icon: Map, label: 'Plots', href: '/admin/plots' },
+  
     { icon: MessageSquare, label: 'Enquiries', href: '/admin/enquiries' },
+    { icon: Image, label: 'Poster Generation', href: '/admin/posters' },
   ]
 
   if (loading) {
@@ -275,7 +299,10 @@ export default function Enquiry() {
                   </div>
                   <div>
                     <Label className="text-sm font-medium">Created</Label>
-                    <p className="text-gray-700">{new Date(selectedEnquiry.createdAt || selectedEnquiry.created_at).toLocaleDateString()}</p>
+                    <p className="text-gray-700">{(() => {
+                      const dateStr = selectedEnquiry.createdAt || selectedEnquiry.created_at;
+                      return dateStr ? new Date(dateStr).toLocaleDateString() : 'N/A';
+                    })()}</p>
                   </div>
                 </div>
                 <div>
@@ -318,8 +345,7 @@ export default function Enquiry() {
       <div className={`hidden md:flex flex-col transition-all duration-300 ease-in-out ${
         sidebarCollapsed ? 'w-20' : 'w-72'
       }`}>
-        <SidebarContent />
-        <div className="p-4 border-t border-gray-200">
+        <div className="p-4 border-b border-gray-200">
           <Button
             variant="ghost"
             size="sm"
@@ -330,6 +356,7 @@ export default function Enquiry() {
             <Menu className="h-5 w-5" />
           </Button>
         </div>
+        <SidebarContent />
       </div>
 
       {/* Mobile Sidebar */}
@@ -355,16 +382,9 @@ export default function Enquiry() {
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-4">
               <h1 className="text-2xl font-bold text-gray-900">Enquiries</h1>
-              <div className="hidden md:flex items-center space-x-2 text-sm text-gray-500">
-                <MessageSquare className="h-4 w-4" />
-                <span>Management</span>
-              </div>
+             
             </div>
-            <div className="flex items-center space-x-3">
-              <Button variant="ghost" size="sm" className="hidden md:flex">
-                <Search className="h-4 w-4" />
-              </Button>
-            </div>
+            
           </div>
         </header>
 
@@ -379,11 +399,12 @@ export default function Enquiry() {
               </div>
             </div>
 
-            {/* Filters */}
+            {/* Filters
             <Card className="mb-6">
               <CardContent className="pt-6">
                 <div className="flex flex-col gap-4">
                   <div className="flex-1">
+                   
                     <div className="relative">
                       <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
                       <Input
@@ -393,11 +414,12 @@ export default function Enquiry() {
                         className="pl-10"
                       />
                     </div>
+                    
                   </div>
 
                 </div>
               </CardContent>
-            </Card>
+            </Card>   */}
 
             {/* Enquiries Table */}
             <Card>
@@ -478,7 +500,10 @@ export default function Enquiry() {
                             <div className="flex items-center space-x-1">
                               <Calendar className="h-3 w-3" />
                               <span className="text-sm">
-                                {new Date(enquiry.createdAt || enquiry.created_at).toLocaleDateString()}
+                                {(() => {
+                                  const dateStr = enquiry.createdAt || enquiry.created_at;
+                                  return dateStr ? new Date(dateStr).toLocaleDateString() : 'N/A';
+                                })()}
                               </span>
                             </div>
                           </td>
@@ -564,7 +589,10 @@ export default function Enquiry() {
                           <div>
                             <span className="font-medium text-gray-600">Date:</span>
                             <p className="text-gray-900 mt-1">
-                              {new Date(selectedEnquiry.createdAt || selectedEnquiry.created_at).toLocaleDateString()}
+                              {(() => {
+                                const dateStr = selectedEnquiry.createdAt || selectedEnquiry.created_at;
+                                return dateStr ? new Date(dateStr).toLocaleDateString() : 'N/A';
+                              })()}
                             </p>
                           </div>
                           <div>

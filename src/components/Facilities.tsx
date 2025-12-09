@@ -1,10 +1,11 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, ChangeEvent, FormEvent } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet"
+import { Toggle } from "@/components/ui/toggle"
 import { useAuth } from "@/contexts/AuthContext"
 import {
   Plus,
@@ -27,26 +28,77 @@ import {
   Settings,
   LogOut,
   User,
-  Waves
+  Waves,
+  MessageSquare,
+  Map,
+  Image
 } from 'lucide-react'
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL
+const API_BASE_URL = (import.meta as any).env.VITE_API_BASE_URL
+
+// Interfaces
+interface Facility {
+  id?: string
+  _id?: string
+  property?: string
+  type?: string
+  title?: string
+  name?: string
+  description?: string
+  is_active?: boolean
+  image_url?: string
+  meta?: {
+    capacity?: number
+    timings?: string
+  }
+  createdAt?: string
+}
+
+interface FormData {
+  property: string
+  type: string
+  title: string
+  description: string
+  is_active: boolean
+  meta: {
+    capacity: string
+    timings: string
+  }
+  image_url: string
+}
+
+interface FormErrors {
+  property?: string
+  type?: string
+  title?: string
+  description?: string
+  image_url?: string
+  capacity?: string
+  timings?: string
+  submit?: string
+}
+
+interface MenuItem {
+  icon: React.ComponentType<{ className?: string }>
+  label: string
+  href: string
+}
 
 export default function Facilities() {
-  const [facilities, setFacilities] = useState([])
+  const [facilities, setFacilities] = useState<Facility[]>([])
   const [loading, setLoading] = useState(true)
   const [searchTerm, setSearchTerm] = useState('')
   const [statusFilter, setStatusFilter] = useState('all')
   const [typeFilter, setTypeFilter] = useState('all')
   const [currentPage, setCurrentPage] = useState(1)
   const [totalPages, setTotalPages] = useState(1)
-  const [selectedFacility, setSelectedFacility] = useState(null)
+  const [selectedFacility, setSelectedFacility] = useState<Facility | null>(null)
   const [showPreview, setShowPreview] = useState(false)
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
 
   // Add Facility Form State
-  const [formData, setFormData] = useState({
+  const [formData, setFormData] = useState<FormData>({
     property: '',
     type: '',
     title: '',
@@ -58,7 +110,7 @@ export default function Facilities() {
     },
     image_url: ''
   })
-  const [formErrors, setFormErrors] = useState({})
+  const [formErrors, setFormErrors] = useState<FormErrors>({})
   const [isSubmitting, setIsSubmitting] = useState(false)
 
   const navigate = useNavigate()
@@ -125,7 +177,7 @@ export default function Facilities() {
       setLoading(true)
       const params = new URLSearchParams({
         page: currentPage.toString(),
-        limit: '20',
+        limit: '30',
         ...(statusFilter !== 'all' && { status: statusFilter }),
       })
 
@@ -169,7 +221,7 @@ export default function Facilities() {
     }
   }
 
-  const toggleFacilityStatus = async (facilityId, currentStatus) => {
+  const toggleFacilityStatus = async (facilityId: string, currentStatus: boolean) => {
     try {
       const newStatus = !currentStatus
       const response = await fetch(`${API_BASE_URL}/facilities/${facilityId}`, {
@@ -187,7 +239,7 @@ export default function Facilities() {
     }
   }
 
-  const deleteFacility = async (facilityId) => {
+  const deleteFacility = async (facilityId: string) => {
     if (!confirm('Are you sure you want to delete this facility?')) return
 
     try {
@@ -198,8 +250,8 @@ export default function Facilities() {
 
       if (!response.ok) throw new Error('Failed to delete facility')
 
-      // Remove from local state
-      setFacilities(prev => prev.filter(facility => facility.id !== facilityId))
+      // Refetch facilities to show updated data
+      await fetchFacilities()
     } catch (error) {
       console.error('Error deleting facility:', error)
     }
@@ -211,8 +263,8 @@ export default function Facilities() {
   }
 
   // Form validation
-  const validateForm = () => {
-    const errors = {}
+  const validateForm = (): FormErrors => {
+    const errors: FormErrors = {}
 
     if (!formData.property.trim()) {
       errors.property = 'Property ID is required'
@@ -265,7 +317,7 @@ export default function Facilities() {
   }
 
   // Handle form input changes
-  const handleInputChange = (e) => {
+  const handleInputChange = (e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target
     setFormData(prev => ({
       ...prev,
@@ -273,7 +325,7 @@ export default function Facilities() {
     }))
 
     // Clear error when user starts typing
-    if (formErrors[name]) {
+    if (formErrors[name as keyof FormErrors]) {
       setFormErrors(prev => ({
         ...prev,
         [name]: ''
@@ -282,7 +334,7 @@ export default function Facilities() {
   }
 
   // Handle meta field changes
-  const handleMetaChange = (field, value) => {
+  const handleMetaChange = (field: string, value: string) => {
     setFormData(prev => ({
       ...prev,
       meta: {
@@ -292,7 +344,7 @@ export default function Facilities() {
     }))
 
     // Clear error when user starts typing
-    if (formErrors[`meta.${field}`]) {
+    if (formErrors[`meta.${field}` as keyof FormErrors]) {
       setFormErrors(prev => ({
         ...prev,
         [`meta.${field}`]: ''
@@ -301,7 +353,7 @@ export default function Facilities() {
   }
 
   // Handle form submission
-  const handleSubmit = async (e) => {
+  const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()
 
     const errors = validateForm()
@@ -380,7 +432,7 @@ export default function Facilities() {
 
     } catch (error) {
       console.error(`Error ${isEditMode ? 'updating' : 'creating'} facility:`, error)
-      setFormErrors({ submit: error.message || `Failed to ${isEditMode ? 'update' : 'create'} facility. Please try again.` })
+      setFormErrors({ submit: error instanceof Error ? error.message : `Failed to ${isEditMode ? 'update' : 'create'} facility. Please try again.` })
     } finally {
       setIsSubmitting(false)
     }
@@ -459,7 +511,10 @@ export default function Facilities() {
   const menuItems = [
     { icon: Home, label: 'Dashboard', href: '/admin' },
     { icon: Building2, label: 'Properties', href: '/admin/properties' },
-    { icon: Waves, label: 'Facilities', href: '/admin/facilities' },
+    { icon: Map, label: 'Plots', href: '/admin/plots' },
+   
+    { icon: MessageSquare, label: 'Enquiries', href: '/admin/enquiries' },
+    { icon: Image, label: 'Poster Generation', href: '/admin/posters' },
   ]
 
   if (loading) {
@@ -495,8 +550,7 @@ export default function Facilities() {
         <div className={`hidden md:flex flex-col transition-all duration-300 ease-in-out ${
           sidebarCollapsed ? 'w-20' : 'w-72'
         }`}>
-          <SidebarContent />
-          <div className="p-4 border-t border-gray-200">
+          <div className="p-4 border-b border-gray-200">
             <Button
               variant="ghost"
               size="sm"
@@ -507,6 +561,7 @@ export default function Facilities() {
               <Menu className="h-5 w-5" />
             </Button>
           </div>
+          <SidebarContent />
         </div>
 
         {/* Mobile Sidebar */}
@@ -842,7 +897,7 @@ export default function Facilities() {
                   </div>
                   <div>
                     <Label className="text-sm font-medium">Created</Label>
-                    <p className="text-gray-700">{new Date(selectedFacility.createdAt).toLocaleDateString()}</p>
+                    <p className="text-gray-700">{selectedFacility.createdAt ? new Date(selectedFacility.createdAt).toLocaleDateString() : 'N/A'}</p>
                   </div>
                 </div>
                 {selectedFacility.image_url && (
@@ -895,8 +950,7 @@ export default function Facilities() {
       <div className={`hidden md:flex flex-col transition-all duration-300 ease-in-out ${
         sidebarCollapsed ? 'w-20' : 'w-72'
       }`}>
-        <SidebarContent />
-        <div className="p-4 border-t border-gray-200">
+        <div className="p-4 border-b border-gray-200">
           <Button
             variant="ghost"
             size="sm"
@@ -907,6 +961,7 @@ export default function Facilities() {
             <Menu className="h-5 w-5" />
           </Button>
         </div>
+        <SidebarContent />
       </div>
 
       {/* Mobile Sidebar */}
@@ -932,16 +987,9 @@ export default function Facilities() {
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-4">
               <h1 className="text-2xl font-bold text-gray-900">Facilities</h1>
-              <div className="hidden md:flex items-center space-x-2 text-sm text-gray-500">
-                <Waves className="h-4 w-4" />
-                <span>Management</span>
-              </div>
+              
             </div>
-            <div className="flex items-center space-x-3">
-              <Button variant="ghost" size="sm" className="hidden md:flex">
-                <Search className="h-4 w-4" />
-              </Button>
-            </div>
+           
           </div>
         </header>
 
@@ -965,6 +1013,7 @@ export default function Facilities() {
               <CardContent className="pt-6">
                 <div className="flex flex-col gap-4">
                   <div className="flex-1">
+                    {/* 
                     <div className="relative">
                       <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
                       <Input
@@ -974,6 +1023,7 @@ export default function Facilities() {
                         className="pl-10"
                       />
                     </div>
+                    */}
                   </div>
                   <div className="flex flex-wrap gap-2">
                     <Button
@@ -1103,14 +1153,19 @@ export default function Facilities() {
                               >
                                 <Edit className="h-4 w-4" />
                               </Button>
+                              <Toggle
+                                pressed={facility.is_active ?? true}
+                                onPressedChange={() => toggleFacilityStatus(facility.id || facility._id || '', facility.is_active ?? true)}
+                                title={facility.is_active ? 'Deactivate' : 'Activate'}
+                              />
                               <Button
                                 variant="outline"
                                 size="sm"
-                                onClick={() => toggleFacilityStatus(facility.id || facility._id, facility.is_active)}
-                                className={facility.is_active ? 'text-green-600' : 'text-gray-500'}
-                                title={facility.is_active ? 'Deactivate' : 'Activate'}
+                                onClick={() => deleteFacility(facility.id || facility._id || '')}
+                                className="text-red-600 hover:bg-red-50 hover:border-red-300"
+                                title="Delete Facility"
                               >
-                                {facility.is_active ? 'Active' : 'Inactive'}
+                                <Trash2 className="h-4 w-4" />
                               </Button>
                             </div>
                           </td>
